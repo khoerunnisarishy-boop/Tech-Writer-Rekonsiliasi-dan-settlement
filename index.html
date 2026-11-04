@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Baitulmal Tazkia — Subsistem Rekonsiliasi & Settlement</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col">
+
+  <!-- HEADER BAR -->
+  <header class="bg-emerald-900 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        
+        <!-- Branding Logo -->
+        <div class="flex items-center space-x-3">
+          <div class="w-10 h-10 rounded-lg bg-emerald-700 flex items-center justify-center text-amber-300 font-bold text-xl shadow-inner border border-emerald-600">
+            BT
+          </div>
+          <div>
+            <div class="flex items-center space-x-2">
+              <h1 class="font-bold text-lg leading-tight tracking-wide">Baitulmal Tazkia</h1>
+              <span class="bg-emerald-800 text-emerald-200 text-xs px-2 py-0.5 rounded border border-emerald-700 font-mono">v1.0 Draf</span>
+            </div>
+            <p class="text-xs text-emerald-300 font-medium">Subsistem Rekonsiliasi & Settlement (Kelompok 5)</p>
+          </div>
+        </div>
+
+        <!-- Middle System Info -->
+        <div class="hidden lg:flex items-center space-x-4 text-xs text-emerald-200">
+          <div class="flex items-center space-x-1.5 bg-emerald-950/60 px-3 py-1.5 rounded-full border border-emerald-800">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span>DB PostgreSQL: Connected</span>
+          </div>
+          <div class="flex items-center space-x-1.5 bg-emerald-950/60 px-3 py-1.5 rounded-full border border-emerald-800">
+            <i data-lucide="lock" class="w-3.5 h-3.5 text-amber-300"></i>
+            <span>UU PDP Compliant</span>
+          </div>
+        </div>
+
+        <!-- Right: Role Switcher & Profile -->
+        <div class="flex items-center space-x-3">
+          <div class="flex items-center bg-emerald-950/80 rounded-lg p-1 border border-emerald-800">
+            <span class="text-xs text-emerald-300 px-2 font-medium hidden sm:inline">Peran:</span>
+            <select id="userRole" class="bg-emerald-800 text-white text-xs rounded px-2 py-1 font-semibold focus:outline-none focus:ring-1 focus:ring-amber-400 cursor-pointer">
+              <option value="Staf Keuangan">Staf Keuangan</option>
+              <option value="Supervisor">Supervisor Keuangan</option>
+              <option value="Admin">Administrator Sistem</option>
+            </select>
+          </div>
+          <div id="roleAvatar" class="w-8 h-8 rounded-full bg-amber-400 text-emerald-950 font-bold flex items-center justify-center text-sm shadow">
+            S
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </header>
+
+  <!-- NAVIGATION TABS -->
+  <nav class="bg-white border-b border-slate-200 shadow-sm sticky top-16 z-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex space-x-1 sm:space-x-4 overflow-x-auto py-2">
+        
+        <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-btn flex items-center space-x-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap bg-emerald-50 text-emerald-800 border border-emerald-200 shadow-sm">
+          <i data-lucide="trending-up" class="w-4 h-4 text-emerald-600"></i>
+          <span>1. Dasbor Utama</span>
+        </button>
+
+        <button onclick="switchTab('ingestion')" id="tab-ingestion" class="tab-btn flex items-center space-x-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap text-slate-600 hover:bg-slate-100">
+          <i data-lucide="upload" class="w-4 h-4 text-emerald-600"></i>
+          <span>2. Ingestion Mutasi & Hash</span>
+          <span class="bg-emerald-100 text-emerald-800 text-xs px-1.5 py-0.5 rounded-full font-mono">FR-004</span>
+        </button>
+
+        <button onclick="switchTab('manual-matching')" id="tab-manual-matching" class="tab-btn flex items-center space-x-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap text-slate-600 hover:bg-slate-100">
+          <i data-lucide="layers" class="w-4 h-4 text-emerald-600"></i>
+          <span>3. Pencocokan Manual</span>
+          <span id="discrepancyBadge" class="bg-amber-100 text-amber-800 text-xs px-2 py-0.5 rounded-full font-bold">2 Selisih</span>
+        </button>
+
+        <button onclick="switchTab('balaka-handover')" id="tab-balaka-handover" class="tab-btn flex items-center space-x-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all whitespace-nowrap text-slate-600 hover:bg-slate-100">
+          <i data-lucide="send" class="w-4 h-4 text-emerald-600"></i>
+          <span>4. Penyerahan Balaka & Audit</span>
+          <span class="bg-slate-100 text-slate-700 text-xs px-1.5 py-0.5 rounded font-mono">FR-008</span>
+        </button>
+
+      </div>
+    </div>
+  </nav>
+
+  <!-- MAIN CONTENT AREA -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- TAB 1: DASBOR UTAMA -->
+    <div id="content-dashboard" class="tab-content space-y-6">
+      
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+        <div>
+          <h2 class="text-xl font-bold text-slate-900">Ringkasan Status Rekonsiliasi Donasi</h2>
+          <p class="text-xs text-slate-500">Periode Berjalan: 01 Oktober 2026 – 21 Oktober 2026</p>
+        </div>
+        <button onclick="runEngine()" class="flex items-center space-x-2 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-sm px-4 py-2 rounded-lg shadow transition-all">
+          <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          <span>Jalankan Engine Rekonsiliasi (FR-005)</span>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+          <div class="flex justify-between items-center mb-2">
+            <span class="text-xs font-bold text-slate-500 uppercase">Total Donasi Masuk</span>
+            <i data-lucide="dollar-sign" class="w-5 h-5 text-blue-600"></i>
+          </div>
+          <div class="text-2xl font-black text-slate-900">Rp 1.250.000.000</div>
+          <div class="text-xs text-slate-500 mt-2 flex justify-between">
+            <span>3.420 Transaksi</span>
+            <span class="text-blue-700 font-semibold bg-blue-50 px-2 py-0.5 rounded">Sisi Pembukuan</span>
+          </div>
+        </div>
+
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+          <div class="flex justify-between items-center mb-2">
+            <span class="text-xs font-bold text-slate-500 uppercase">Terrekonsiliasi</span>
+            <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-600"></i>
+          </div>
+          <div id="reconciledAmount" class="text-2xl font-black text-emerald-700">Rp 1.180.000.000</div>
+          <div class="text-xs text-slate-500 mt-2 flex justify-between">
+            <span>3.250 Transaksi Valid</span>
+            <span class="text-emerald-800 font-bold bg-emerald-100 px-2 py-0.5 rounded">94.4% Matched</span>
+          </div>
+        </div>
+
+        <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+          <div class="flex justify-between items-center mb-2">
+            <span class="text-xs font-bold text-slate-500 uppercase">Total Selisih</span>
+            <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-600"></i>
+          </div>
+          <div id="discrepancyAmount" class="text-2xl font-black text-amber-700">Rp 70.000.000</div>
+          <div class="text-xs text-slate-500 mt-2 flex justify-between">
+            <span id="discrepancyCountText">170 Transaksi Review</span>
+            <span class="text-amber-800 font-bold bg-amber-100 px-2 py-0.5 rounded">Perlu Action</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-5 bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
+          <h3 class="font-bold text-slate-900 border-b pb-2 flex items-center space-x-2">
+            <i data-lucide="layers" class="w-4 h-4 text-emerald-600"></i>
+            <span>Distribusi Aturan Pencocokan</span>
+          </h3>
+          <div>
+            <div class="flex justify-between text-xs font-semibold mb-1">
+              <span>Level 1: Nomor Rujukan (Exact)</span>
+              <span class="text-emerald-700 font-bold">82.0%</span>
+            </div>
+            <div class="w-full bg-slate-100 rounded-full h-2.5">
+              <div class="bg-emerald-600 h-2.5 rounded-full" style="width: 82%"></div>
+            </div>
+          </div>
+          <div>
+            <div class="flex justify-between text-xs font-semibold mb-1">
+              <span>Level 2: Nominal & Tanggal Tolerance</span>
+              <span class="text-blue-700 font-bold">12.0%</span>
+            </div>
+            <div class="w-full bg-slate-100 rounded-full h-2.5">
+              <div class="bg-blue-600 h-2.5 rounded-full" style="width: 12%"></div>
+            </div>
+          </div>
+          <div>
+            <div class="flex justify-between text-xs font-semibold mb-1">
+              <span>Level 3: Kemiripan Keterangan</span>
+              <span class="text-indigo-700 font-bold">0.4%</span>
+            </div>
+            <div class="w-full bg-slate-100 rounded-full h-2.5">
+              <div class="bg-indigo-600 h-2.5 rounded-full" style="width: 4%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-3">
+          <h3 class="font-bold text-slate-900 border-b pb-2 flex items-center space-x-2">
+            <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600"></i>
+            <span>Daftar Selisih Perlu Tindakan</span>
+          </h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead>
+                <tr class="bg-slate-50 border-b font-semibold">
+                  <th class="p-2">ID Transaksi</th>
+                  <th class="p-2">Donatur</th>
+                  <th class="p-2">Nominal</th>
+                  <th class="p-2">Alasan</th>
+                  <th class="p-2 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y">
+                <tr>
+                  <td class="p-2 font-mono font-bold">DISC-8821</td>
+                  <td class="p-2">Hamba Allah</td>
+                  <td class="p-2 font-semibold">Rp 500.000</td>
+                  <td class="p-2"><span class="bg-amber-100 text-amber-800 text-[10px] px-1.5 py-0.5 rounded">MDR QRIS 1.3%</span></td>
+                  <td class="p-2 text-right"><button onclick="switchTab('manual-matching')" class="bg-emerald-700 text-white px-2 py-1 rounded text-[11px]">Cocokkan</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: INGESTION -->
+    <div id="content-ingestion" class="tab-content hidden space-y-6">
+      <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-4">
+        <h2 class="text-lg font-bold text-slate-900 flex items-center space-x-2 border-b pb-3">
+          <i data-lucide="upload" class="w-5 h-5 text-emerald-600"></i>
+          <span>Unggah Mutasi Rekening & Validasi Hash (FR-004)</span>
+        </h2>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-7 space-y-4">
+            <div class="border-2 border-dashed border-slate-300 rounded-xl p-6 text-center bg-slate-50 relative">
+              <input type="file" id="fileInput" onchange="handleFile(event)" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+              <i data-lucide="upload" class="w-10 h-10 text-slate-400 mx-auto mb-2"></i>
+              <p class="text-sm font-bold text-slate-700">Klik di sini untuk simulasi unggah file mutasi bank</p>
+            </div>
+            <div id="fileInfo" class="hidden bg-slate-100 p-3 rounded text-xs space-y-1">
+              <div id="fileNameDisplay" class="font-bold"></div>
+              <div id="fileHashDisplay" class="font-mono text-amber-700 break-all text-[11px]"></div>
+            </div>
+            <button onclick="processFile()" class="w-full bg-emerald-700 text-white font-bold py-2 rounded text-xs">
+              Proses Validasi & Simpan Hash
+            </button>
+          </div>
+          <div class="lg:col-span-5 bg-emerald-50 border border-emerald-200 p-4 rounded-xl text-xs space-y-2">
+            <h3 class="font-bold text-emerald-900 flex items-center space-x-1">
+              <i data-lucide="shield-check" class="w-4 h-4 text-emerald-700"></i>
+              <span>Fitur Pencegahan Duplikasi</span>
+            </h3>
+            <p>Pilih file dengan nama <code>Mutasi_BSI_Oct2026_Part1.csv</code> untuk menguji penolakan otomatis akibat Hash ganda.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: PENCOCOKAN MANUAL -->
+    <div id="content-manual-matching" class="tab-content hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-8 space-y-4">
+          <div class="bg-amber-50 border border-amber-300 p-4 rounded-xl text-xs space-y-1">
+            <span class="font-bold text-amber-900 uppercase">Analisis Engine:</span>
+            <p class="font-semibold text-amber-800">Biaya Pemotongan PG / Bank (MDR QRIS 1.3%)</p>
+          </div>
+          <div class="grid grid-cols-2 gap-4">
+            <div class="bg-white p-4 rounded-xl border-2 border-blue-200 text-xs space-y-1">
+              <span class="bg-blue-600 text-white text-[10px] font-bold px-2 py-0.5 rounded">DONASI</span>
+              <div class="font-bold text-sm mt-1">DON-2026-09112</div>
+              <div class="font-black text-blue-700 text-base">Rp 500.000</div>
+            </div>
+            <div class="bg-white p-4 rounded-xl border-2 border-emerald-200 text-xs space-y-1">
+              <span class="bg-emerald-700 text-white text-[10px] font-bold px-2 py-0.5 rounded">MUTASI BANK</span>
+              <div class="font-bold text-sm mt-1">BANK-BSI-99411</div>
+              <div class="font-black text-emerald-700 text-base">Rp 493.500</div>
+            </div>
+          </div>
+          <form onsubmit="submitMatch(event)" class="bg-white p-4 rounded-xl border text-xs space-y-3">
+            <h3 class="font-bold">Form Eksekusi Rekonsiliasi Manual</h3>
+            <textarea id="staffNotes" required class="w-full border rounded p-2 text-xs" placeholder="Tuliskan catatan alasan penyesuaian selisih..."></textarea>
+            <button type="submit" class="bg-emerald-700 text-white font-bold px-4 py-2 rounded text-xs">Simpan & Update Rekonsiliasi</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: BALAKA & AUDIT -->
+    <div id="content-balaka-handover" class="tab-content hidden space-y-6">
+      <div class="bg-white p-6 rounded-xl border space-y-4">
+        <h2 class="text-lg font-bold flex items-center space-x-2">
+          <i data-lucide="send" class="w-5 h-5 text-emerald-600"></i>
+          <span>Penyerahan Batch Data Ke Balaka (FR-008)</span>
+        </h2>
+        <button onclick="alert('Batch Data Bersih Dikirim ke Balaka via API!')" class="bg-emerald-700 text-white font-bold px-4 py-2 rounded text-xs">
+          Kirim Data Ke API Balaka
+        </button>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="bg-white border-t py-4 text-center text-xs text-slate-500">
+    <p>© 2026 Subsistem Rekonsiliasi & Settlement — Kelompok 5 STMIK Tazkia.</p>
+  </footer>
+
+  <!-- JAVASCRIPT LOGIC -->
+  <script>
+    let activeTab = 'dashboard';
+    let currentHash = '';
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('.tab-btn').forEach(el => {
+        el.classList.remove('bg-emerald-50', 'text-emerald-800', 'border', 'border-emerald-200', 'shadow-sm');
+        el.classList.add('text-slate-600');
+      });
+
+      document.getElementById(`content-${tabId}`).classList.remove('hidden');
+      const activeBtn = document.getElementById(`tab-${tabId}`);
+      activeBtn.classList.add('bg-emerald-50', 'text-emerald-800', 'border', 'border-emerald-200', 'shadow-sm');
+      activeBtn.classList.remove('text-slate-600');
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function handleFile(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      document.getElementById('fileInfo').classList.remove('hidden');
+      document.getElementById('fileNameDisplay').innerText = `File: ${file.name}`;
+
+      if (file.name.includes('Part1')) {
+        currentHash = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
+      } else {
+        currentHash = 'a4f998b2c1d3e5f67890123456789abcdef0123456789abcdef0123456789abc';
+      }
+      document.getElementById('fileHashDisplay').innerText = `Hash: ${currentHash}`;
+    }
+
+    function processFile() {
+      if (currentHash === 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855') {
+        alert('PENOLAKAN INTEGRITAS (FR-004): Berkas memiliki Hash SHA-256 ganda!');
+      } else {
+        alert('Berkas mutasi berhasil diproses ke database staging!');
+      }
+    }
+
+    function runEngine() {
+      alert('Engine Pencocokan Bertingkat Selesai! 94.4% transaksi terrekonsiliasi otomatis.');
+    }
+
+    function submitMatch(e) {
+      e.preventDefault();
+      alert('Transaksi berhasil dicocokkan! Jejak Audit telah dicatat secara permanen.');
+      document.getElementById('staffNotes').value = '';
+    }
+
+    document.getElementById('userRole').addEventListener('change', (e) => {
+      document.getElementById('roleAvatar').innerText = e.target.value.charAt(0);
+    });
+
+    window.onload = () => {
+      if (window.lucide) lucide.createIcons();
+    };
+  </script>
+</body>
+</html>
